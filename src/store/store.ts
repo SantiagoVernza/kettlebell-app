@@ -1,12 +1,12 @@
 // Almacenamiento local: configuración y estado en localStorage, historial en IndexedDB.
 import { useEffect, useState } from 'preact/hooks';
-import { get, set } from 'idb-keyval';
+import { del, get, set } from 'idb-keyval';
 import type { AppState, SessionRecord, Settings } from './types';
 import { defaultSettings, defaultState } from './defaults';
+import {
+  K_BACKUP_V2, K_HIST, K_RUN, K_SETTINGS, K_STATE, loadAndMigrate, readHistorial, type PreV2Backup, type Stores,
+} from './migrate';
 
-const K_SETTINGS = 'kb.settings';
-const K_STATE = 'kb.state';
-const K_HIST = 'kb.historial';
 
 export interface Snapshot {
   settings: Settings;
@@ -17,26 +17,44 @@ export interface Snapshot {
 let snap: Snapshot = { settings: defaultSettings(), state: defaultState(), historial: [] };
 const listeners = new Set<() => void>();
 
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
-  } catch {
-    return fallback;
-  }
+const stores: Stores = {
+  local: localStorage,
+  idbGet: (k) => get(k),
+  idbSet: (k, v) => set(k, v),
+};
+
+/**
+ * Carga los datos (y los migra si vienen de una versión anterior).
+ * Si algo no se puede leer lanza MigrationError: la app no debe arrancar con datos
+ * vacíos, porque la siguiente sesión sobrescribiría el historial.
+ */
+export async function initStore(): Promise<void> {
+  const d = await loadAndMigrate(stores);
+  snap = {
+    settings: { ...defaultSettings(), ...(d.settings as Partial<Settings> | null) },
+    state: d.state,
+    historial: d.historial,
+  };
 }
 
-export async function initStore(): Promise<void> {
-  const settings = read(K_SETTINGS, defaultSettings());
-  const state = read(K_STATE, defaultState());
-  let historial: SessionRecord[] = [];
-  try {
-    historial = (await get<SessionRecord[]>(K_HIST)) ?? [];
-  } catch {
-    historial = [];
-  }
-  snap = { settings, state, historial };
-  if (!localStorage.getItem(K_STATE)) localStorage.setItem(K_STATE, JSON.stringify(state));
+/** Copia guardada antes de actualizar el plan, si existe. */
+export async function getPreV2Backup(): Promise<PreV2Backup | undefined> {
+  return get<PreV2Backup>(K_BACKUP_V2);
+}
+
+export async function deletePreV2Backup(): Promise<void> {
+  await del(K_BACKUP_V2);
+}
+
+/** Datos sin interpretar, para poder descargarlos aunque la app no arranque. */
+export async function rawBackup(): Promise<PreV2Backup> {
+  return {
+    creado: new Date().toISOString(),
+    settings: localStorage.getItem(K_SETTINGS),
+    state: localStorage.getItem(K_STATE),
+    run: localStorage.getItem(K_RUN),
+    historial: await readHistorial(stores),
+  };
 }
 
 function emit() {

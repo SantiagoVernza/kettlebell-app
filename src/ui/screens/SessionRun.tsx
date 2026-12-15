@@ -118,7 +118,7 @@ export function SessionRun({ id }: { id: SessionId }) {
   const [now, setNow] = useState(Date.now());
   const [needsTap, setNeedsTap] = useState(!audioUnlocked());
   const [salir, setSalir] = useState(false);
-  const [tecnica, setTecnica] = useState<string | null>(null);
+  const [tecnica, setTecnica] = useState<string[] | null>(null);
   const [terminada, setTerminada] = useState<Run | null>(null);
 
   useWakeLock(!!run && !terminada);
@@ -219,6 +219,8 @@ export function SessionRun({ id }: { id: SessionId }) {
   const paused = run.pausedAt != null;
   const nextStep = run.steps[run.index + 1];
   const prox = st.fase === 'descanso' || st.fase === 'preparacion' || st.fase === 'cambio' ? proximoTrabajo(run) : undefined;
+  const deTecnica = (s?: Step) => (s?.ejercicio ? [s.ejercicio] : s?.ejercicios);
+  const tecnicas = deTecnica(st) ?? deTecnica(prox) ?? [];
   const pesoAntes = pesoAnterior(run);
   const cambioCarga = prox?.peso != null && pesoAntes != null && prox.peso !== pesoAntes ? prox.peso : null;
   const pesoMostrar = st.peso ?? prox?.peso;
@@ -235,8 +237,8 @@ export function SessionRun({ id }: { id: SessionId }) {
           ✕
         </button>
         <span class="run-label">{etiqueta(st)}</span>
-        {st.ejercicio || prox?.ejercicio ? (
-          <button class="run-icon" onClick={() => setTecnica((st.ejercicio ?? prox?.ejercicio)!)} aria-label="Técnica">
+        {tecnicas.length > 0 ? (
+          <button class="run-icon" onClick={() => setTecnica(tecnicas)} aria-label="Técnica">
             <Icon name="info" size={22} />
           </button>
         ) : (
@@ -271,6 +273,7 @@ export function SessionRun({ id }: { id: SessionId }) {
           <>
             <h1 class="run-title sm">{st.titulo}</h1>
             <p class="run-sub">{st.indicacion}</p>
+            {st.aviso && <p class="fin-aviso">{st.aviso}</p>}
           </>
         ) : (
           <>
@@ -375,8 +378,12 @@ export function SessionRun({ id }: { id: SessionId }) {
         <div class="sheet-backdrop" onClick={() => setTecnica(null)}>
           <div class="sheet tall" onClick={(e) => e.stopPropagation()}>
             <div class="sheet-handle" />
-            <h2>{PLAN.ejercicios[tecnica]?.nombre}</h2>
-            <TechniqueBody id={tecnica} />
+            {tecnica.map((ej) => (
+              <>
+                <h2>{PLAN.ejercicios[ej]?.nombre}</h2>
+                <TechniqueBody id={ej} />
+              </>
+            ))}
             <button class="btn secondary" onClick={() => setTecnica(null)}>
               Cerrar
             </button>
@@ -416,6 +423,7 @@ const FRASES = [
 function Finished({ run: inicial }: { run: Run }) {
   const [run, setRun] = useState(inicial);
   const [aire, setAire] = useState<boolean | null>(null);
+  const [rirThruster, setRirThruster] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
   const min = Math.max(1, Math.round(((run.finishedAt ?? Date.now()) - run.startedAt) / 60000));
   const intervalos = run.steps.filter((s) => s.fase === 'intervalo');
@@ -434,7 +442,7 @@ function Finished({ run: inicial }: { run: Run }) {
     await updateRecord(base.id, {
       series: base.series,
       avisos: base.avisos,
-      intervalo: base.intervalo ? { ...base.intervalo, aireDeSobra: aire ?? undefined, flexionesExtra: state.flexionesExtraC } : undefined,
+      intervalo: base.intervalo ? { ...base.intervalo, aireDeSobra: aire ?? undefined, rirThruster: rirThruster ?? undefined, flexionesExtra: state.flexionesExtraC } : undefined,
     });
     await evaluarPendientes();
     go('/');
@@ -485,6 +493,19 @@ function Finished({ run: inicial }: { run: Run }) {
               <button class={`btn run-secondary ${aire === true ? 'on' : ''}`} onClick={() => setAire(true)}>
                 Con aire de sobra
               </button>
+            </div>
+          </div>
+        )}
+
+        {preguntarAire && intervalos[0].ejercicios?.includes('thruster') && (
+          <div class="fin-q">
+            <p>¿Cuántos thrusters te sobraban por tanda? (RIR)</p>
+            <div class="row5">
+              {[0, 1, 2, 3, 4].map((r) => (
+                <button key={r} class={`btn run-secondary ${rirThruster === r ? 'on' : ''}`} onClick={() => setRirThruster(r)}>
+                  {r === 4 ? '4+' : r}
+                </button>
+              ))}
             </div>
           </div>
         )}

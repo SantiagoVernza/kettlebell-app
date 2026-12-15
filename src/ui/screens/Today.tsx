@@ -5,7 +5,7 @@ import { cycleInfo } from '../../engine/cycle';
 import { DIAS, DIAS_CORTOS, addDays, fechaCorta, fechaLarga, mondayOf, todayISO, weekday } from '../../engine/dates';
 import { describeLoad, kg, loadFor } from '../../engine/plates';
 import { racha, sesionesSemana } from '../../engine/stats';
-import { buildSessionView, type SessionView } from '../../engine/today';
+import { buildSessionView, textoTanda, type SessionView } from '../../engine/today';
 import { updateState, useStore } from '../../store/store';
 import { AVISO_ARTICULAR, AVISO_LUMBAR, aceptarSugerencia, rechazarSugerencia } from '../../engine/progression';
 import type { Suggestion } from '../../store/types';
@@ -13,6 +13,7 @@ import { diffDays } from '../../engine/dates';
 import { computeAchievements } from '../../engine/achievements';
 import { Figure } from '../../figures/Figure';
 import { Icon } from '../components/Icon';
+import { PlanUpdated } from '../components/PlanUpdated';
 import { cantidad, detalle, minutos, pesoTexto, plural } from '../format';
 import { go } from '../router';
 import { unlockAudio } from '../../audio/alerts';
@@ -137,14 +138,16 @@ export function Today() {
         </div>
       )}
 
-      {hayVersion && (
+      {hayVersion && !enCurso && (
         <button class="notice resume" onClick={applyUpdate}>
           <Icon name="info" size={20} />
           <p>
-            Hay una versión nueva de la app. <u>Actualizar ahora</u>
+            Nueva versión disponible: <u>actualizar</u>
           </p>
         </button>
       )}
+
+      <PlanUpdated />
 
       {tocaPesarse && (
         <button class="notice resume" onClick={() => go('/progreso')}>
@@ -162,7 +165,7 @@ export function Today() {
         </div>
       )}
 
-      {state.sugerencias.map((s) => (
+      {state.sugerencias.filter((s) => !PLAN.ejercicios[s.ejercicio]?.inactivo).map((s) => (
         <div class="suggestion" key={s.id}>
           <div class="sug-head">
             <span class={`sug-ico ${s.tipo === 'bajar' ? 'down' : ''}`}>
@@ -282,6 +285,12 @@ function SessionCard({ view, planeada, onCambiar }: { view: SessionView; planead
         {s.opcional && <span class="chip">Opcional</span>}
       </div>
       <p class="meta">{meta.join(' · ')}</p>
+      {s.aviso && (
+        <div class="notice warn">
+          <Icon name="info" size={20} />
+          <p>{s.aviso}</p>
+        </div>
+      )}
 
       {view.grupos.length > 0 && s.tipo === 'fuerza' && (
         <div class="loads">
@@ -345,7 +354,14 @@ function SessionCard({ view, planeada, onCambiar }: { view: SessionView; planead
             <div class="tanda" key={t.nombre}>
               <span class={`tanda-n n${i + 1}`}>{t.nombre}</span>
               <span>
-                {t.items.map((it) => `${it.reps} ${PLAN.ejercicios[it.ejercicio].plural ?? it.nombre.toLowerCase()}`).join(' + ')}
+                {t.items.map((it, k) => (
+                  <>
+                    {k > 0 && ' + '}
+                    <button class="tanda-ex" onClick={() => go(`/tecnica/${it.ejercicio}`)} aria-label={`Técnica de ${it.nombre}`}>
+                      {textoTanda(PLAN, it)}
+                    </button>
+                  </>
+                ))}
                 <small> · {i === 0 ? 'rondas impares' : 'rondas pares'}</small>
               </span>
             </div>
@@ -353,7 +369,7 @@ function SessionCard({ view, planeada, onCambiar }: { view: SessionView; planead
           {view.acondicionamiento.cierre && s.tipo === 'acondicionamiento' && s.cierre && (
             <p class="muted small">
               Cierre opcional: {s.cierre.rondasMin} a {s.cierre.rondasMax} rondas de plancha{' '}
-              {cantidad({ segundos: s.cierre.items[0].segundos })} + {s.cierre.items[1].reps} puentes de glúteo.
+              {cantidad({ segundos: s.cierre.items[0].segundos })} + {s.cierre.items[1].reps} puentes de glúteo. {s.cierre.aviso}
             </p>
           )}
         </div>

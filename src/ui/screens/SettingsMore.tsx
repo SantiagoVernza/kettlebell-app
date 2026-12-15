@@ -1,5 +1,5 @@
 // Ajustes de la etapa 4: semana, pesos a mano, respaldo y reinicio.
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { PLAN } from '../../data/plan';
 import type { DayPlan } from '../../data/types';
 import { DIAS } from '../../engine/dates';
@@ -7,7 +7,9 @@ import { describeLoad, kg, loadFor, pesosPosibles } from '../../engine/plates';
 import { BackupError, backupFileName, makeBackup, parseBackup, type Backup } from '../../store/backup';
 import { defaultSettings, defaultState } from '../../store/defaults';
 import { clearRun } from '../../store/run';
-import { getSnapshot, replaceHistorial, updateSettings, updateState, useStore } from '../../store/store';
+import { downloadJson } from '../../store/download';
+import { PRE_V2_FILE, backupJson, type PreV2Backup } from '../../store/migrate';
+import { deletePreV2Backup, getPreV2Backup, getSnapshot, replaceHistorial, updateSettings, updateState, useStore } from '../../store/store';
 
 const OPCIONES: { v: DayPlan; t: string }[] = [
   { v: 'A', t: 'Sesión A (fuerza)' },
@@ -49,11 +51,10 @@ export function WeekEditor() {
 }
 
 export function WeightsEditor() {
-  const { state, settings } = useStore();
+  const { state } = useStore();
   const posibles = pesosPosibles(PLAN.equipo.base, PLAN.equipo.discos);
-  const ejercicios = Object.values(PLAN.ejercicios).filter((e) => e.escalones && (e.id !== 'swing' || settings.swing));
+  const ejercicios = Object.values(PLAN.ejercicios).filter((e) => e.escalones && !e.inactivo);
   const setPeso = (id: string, v: number) => updateState((s) => ({ ...s, pesos: { ...s.pesos, [id]: v } }));
-  const pesoC = state.pesos.sesionC ?? (PLAN.sesiones.C.tipo === 'acondicionamiento' ? PLAN.sesiones.C.peso : 14);
 
   return (
     <div class="card">
@@ -64,7 +65,7 @@ export function WeightsEditor() {
           <label class="select-row" key={e.id}>
             <span>
               {e.nombre}
-              <small>{describeLoad(loadFor(actual, PLAN.equipo.base, PLAN.equipo.discos))}</small>
+              <small>{e.id === 'thruster' ? 'toda la Sesión C · ' : ''}{describeLoad(loadFor(actual, PLAN.equipo.base, PLAN.equipo.discos))}</small>
             </span>
             <select value={String(actual)} onChange={(ev) => setPeso(e.id, Number((ev.target as HTMLSelectElement).value))}>
               {posibles.map((w) => (
@@ -102,19 +103,6 @@ export function WeightsEditor() {
         })}
       <label class="select-row">
         <span>
-          Sesión C: peso
-          <small>{describeLoad(loadFor(pesoC, PLAN.equipo.base, PLAN.equipo.discos))}</small>
-        </span>
-        <select value={String(pesoC)} onChange={(ev) => setPeso('sesionC', Number((ev.target as HTMLSelectElement).value))}>
-          {posibles.map((w) => (
-            <option key={w} value={String(w)}>
-              {kg(w)} kg
-            </option>
-          ))}
-        </select>
-      </label>
-      <label class="select-row">
-        <span>
           Sesión C: intervalo
           <small>una tanda cada…</small>
         </span>
@@ -145,6 +133,22 @@ export function WeightsEditor() {
           ))}
         </select>
       </label>
+      <label class="select-row">
+        <span>
+          Sesión C: escaladores
+          <small>por ronda en la tanda 2</small>
+        </span>
+        <select
+          value={String(state.escaladoresC)}
+          onChange={(ev) => updateState((s) => ({ ...s, escaladoresC: Number((ev.target as HTMLSelectElement).value) }))}
+        >
+          {PLAN.escaladoresC.map((n, i) => (
+            <option key={n} value={String(i)}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
@@ -157,18 +161,16 @@ export function DataTools() {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
 
+  const [previa, setPrevia] = useState<PreV2Backup | null>(null);
+  useEffect(() => {
+    getPreV2Backup().then((b) => setPrevia(b ?? null), () => {});
+  }, []);
+
   const exportar = () => {
     const { settings, state, historial: h } = getSnapshot();
-    const blob = new Blob([JSON.stringify(makeBackup(settings, state, h), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFileName();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setMsg({ ok: true, t: `Respaldo descargado: ${a.download}` });
+    const nombre = backupFileName();
+    downloadJson(nombre, JSON.stringify(makeBackup(settings, state, h), null, 2));
+    setMsg({ ok: true, t: `Respaldo descargado: ${nombre}` });
   };
 
   const leer = async (e: Event) => {
@@ -201,6 +203,8 @@ export function DataTools() {
       updateSettings(defaultSettings());
       updateState(() => defaultState());
       await replaceHistorial([]);
+      await deletePreV2Backup();
+      setPrevia(null);
       clearRun();
       setMsg({ ok: true, t: 'Se borraron todos los datos.' });
     }
@@ -215,6 +219,22 @@ export function DataTools() {
           <small>Descarga un archivo JSON con todo: {historial.length} sesiones, medidas y ajustes</small>
         </span>
       </button>
+      {previa && (
+        <button
+          class="row-btn"
+          onClick={() => {
+            downloadJson(PRE_V2_FILE, backupJson(previa));
+            setMsg({ ok: true, t: `Copia descargada: ${PRE_V2_FILE}` });
+          }}
+        >
+          <span>
+            <b>Descargar la copia previa al cambio de plan</b>
+            <small>
+              {previa.historial.length} sesiones, guardada el {new Date(previa.creado).toLocaleDateString('es')}
+            </small>
+          </span>
+        </button>
+      )}
       <button class="row-btn" onClick={() => file.current?.click()}>
         <span>
           <b>Importar respaldo</b>

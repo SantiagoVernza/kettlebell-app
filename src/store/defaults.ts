@@ -18,11 +18,12 @@ export function defaultSettings(): Settings {
 
 export function defaultState(): AppState {
   return {
-    version: 1,
+    version: 2,
     pesos: {},
     tiempos: {},
     intervaloC: 0,
     flexionesExtraC: 0,
+    escaladoresC: 0,
     evaluacion: {},
     logrosVistos: [],
     sugerencias: [],

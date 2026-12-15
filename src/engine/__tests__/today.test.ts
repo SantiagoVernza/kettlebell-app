@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildSessionView } from '../today';
 import { PLAN } from '../../data/plan';
+import { POSES } from '../../figures/poses';
+import { loadFor } from '../plates';
 import { defaultSettings, defaultState } from '../../store/defaults';
 
 describe('vista de la sesión', () => {
@@ -36,11 +38,35 @@ describe('vista de la sesión', () => {
   it('la movilidad no tiene descarga', () => {
     expect(buildSessionView(PLAN, 'M', defaultState(), defaultSettings(), true).descarga).toBe(false);
   });
-  it('el swing reemplaza al peso muerto de la tanda 1 solo si está activo', () => {
-    const off = buildSessionView(PLAN, 'C', defaultState(), defaultSettings(), false);
-    expect(off.acondicionamiento?.tandas[0].items[0].ejercicio).toBe('pesoMuerto');
-    const on = buildSessionView(PLAN, 'C', defaultState(), { ...defaultSettings(), swing: true }, false);
-    expect(on.acondicionamiento?.tandas[0].items[0].ejercicio).toBe('swing');
+  it('Sesión A: orden del plan nuevo', () => {
+    const v = buildSessionView(PLAN, 'A', defaultState(), defaultSettings(), false);
+    expect(v.ejercicios.map((e) => [e.ejercicio, e.peso])).toEqual([
+      ['goblet', 16], ['pressSuelo', 12], ['flexiones', null], ['remo', 12], ['plancha', null], ['curl', 12], ['triceps', 12],
+    ]);
+    expect(v.ejercicios[1]).toMatchObject({ series: 3, reps: 10, porLado: 'brazo', descanso: [60, 90] });
+  });
+  it('ningún ejercicio inactivo queda programado, aunque el swing estuviera activado', () => {
+    for (const id of ['A', 'B', 'C', 'CL', 'M'] as const) {
+      const v = buildSessionView(PLAN, id, defaultState(), { ...defaultSettings(), swing: true }, false);
+      expect(v.ejercicios.filter((e) => PLAN.ejercicios[e.ejercicio].inactivo)).toEqual([]);
+    }
+  });
+  it('el thruster empieza en 14 kg aunque el plan anterior tuviera otro peso en la Sesión C', () => {
+    const st = { ...defaultState(), pesos: { sesionC: 20 } };
+    expect(buildSessionView(PLAN, 'C', st, defaultSettings(), false).acondicionamiento?.peso).toBe(14);
+  });
+  it('flexiones y escaladores extra: los escaladores no cambian en la C ligera', () => {
+    const st = { ...defaultState(), flexionesExtraC: 1, escaladoresC: 1 };
+    const reps = (id: 'C' | 'CL') =>
+      buildSessionView(PLAN, id, st, defaultSettings(), false).acondicionamiento?.tandas[1].items.map((i) => i.reps);
+    expect(reps('C')).toEqual([7, 24]);
+    expect(reps('CL')).toEqual([5, 12]);
+  });
+  it('todos los escalones se pueden armar con los discos', () => {
+    for (const e of Object.values(PLAN.ejercicios)) {
+      for (const w of e.escalones ?? []) expect(loadFor(w, PLAN.equipo.base, PLAN.equipo.discos)).not.toBeNull();
+      for (const p of e.figuras) expect(POSES[p], p).toBeDefined();
+    }
   });
   it('ninguna sesión incluye el swing por defecto', () => {
     for (const id of ['A', 'B', 'C', 'CL', 'M'] as const) {

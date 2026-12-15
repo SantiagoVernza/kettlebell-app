@@ -1,6 +1,6 @@
 // Convierte una sesión en una lista lineal de pasos que el cronómetro recorre.
 import type { GuidedItem, Plan } from '../data/types';
-import type { PrescribedExercise, SessionView } from './today';
+import { textoTanda, type PrescribedExercise, type SessionView } from './today';
 
 export type Phase =
   | 'calentamiento'
@@ -35,6 +35,9 @@ export interface Step {
   rondas?: number;
   tanda?: number;
   items?: string[];
+  /** Ejercicios de la tanda, para abrir su técnica. */
+  ejercicios?: string[];
+  aviso?: string;
   /** Al terminar este paso se cierra una serie que se registra. */
   registro?: boolean;
   /** Serie de evaluación: al máximo, con esta meta de repeticiones. */
@@ -164,7 +167,8 @@ export function compileSteps(plan: Plan, view: SessionView, opts: { calentamient
         tanda: ti + 1,
         ronda: r,
         rondas: ac.rondas,
-        items: t.items.map((it) => `${it.reps} ${plan.ejercicios[it.ejercicio].plural ?? it.nombre.toLowerCase()}`),
+        items: t.items.map((it) => textoTanda(plan, it)),
+        ejercicios: t.items.map((it) => it.ejercicio),
         peso: ac.peso,
         duracion: ac.intervalo,
       });
@@ -179,6 +183,7 @@ export function compileSteps(plan: Plan, view: SessionView, opts: { calentamient
           indicacion: c.items
             .map((it) => (it.segundos ? `Plancha ${it.segundos} s` : `${it.reps} ${plan.ejercicios[it.ejercicio].nombre.toLowerCase()}`))
             .join(' + '),
+          aviso: c.aviso,
           ronda: k,
           rondas: c.rondasMax,
         });

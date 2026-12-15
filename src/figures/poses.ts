@@ -65,6 +65,33 @@ export const POSES: Record<string, Pose> = {
     kb: 90, hl: ['thigh', 'glute'], arrows: ['M58,166 L58,112'],
   },
   dl_top: { j: stand({ elb: [104, 92], wri: [108, 118] }), kb: 90, hl: ['thigh', 'glute'], arrows: ['M66,100 Q60,132 80,150'] },
+  floor_bottom: {
+    j: { head: [28, 182], sh: [48, 184], hip: [100, 186], knee: [132, 152], ank: [146, 190], toe: [160, 194], elb: [76, 188], wri: [74, 156] },
+    kb: 150, hl: ['chest', 'uarm'], vb: '10 84 186 118', arrows: ['M100,152 L100,108'],
+  },
+  floor_top: {
+    j: { head: [28, 182], sh: [48, 184], hip: [100, 186], knee: [132, 152], ank: [146, 190], toe: [160, 194], elb: [53, 152], wri: [56, 120] },
+    kb: 150, hl: ['chest', 'uarm'], vb: '10 84 186 118',
+  },
+  thruster_bottom: {
+    j: { head: [106, 62], sh: [98, 86], hip: [80, 138], knee: [118, 140], ank: [112, 190], toe: [128, 194], elb: [114, 118], wri: [122, 96] },
+    kb: 90, hl: ['thigh', 'glute', 'delt'], arrows: ['M54,150 L54,50'],
+  },
+  thruster_top: { j: stand({ elb: [110, 36], wri: [114, 6] }), kb: 60, hl: ['thigh', 'glute', 'delt'], arrows: ['M150,96 L150,20'] },
+  climber_near: {
+    j: {
+      head: [178, 120], sh: [158, 134], hip: [104, 144], knee: [136, 166], ank: [102, 178], toe: [96, 188],
+      fknee: [70, 166], fank: [38, 186], ftoe: [30, 194], elb: [159, 162], wri: [159, 190],
+    },
+    hl: ['core', 'hipflex'], arrows: ['M62,190 Q90,200 122,184'],
+  },
+  climber_far: {
+    j: {
+      head: [178, 120], sh: [158, 134], hip: [104, 144], knee: [70, 166], ank: [38, 186], toe: [30, 194],
+      fknee: [136, 166], fank: [102, 178], ftoe: [96, 188], elb: [159, 162], wri: [159, 190],
+    },
+    hl: ['core', 'hipflex'], arrows: ['M122,184 Q90,200 62,190'],
+  },
   curl_down: { j: stand({ elb: [103, 94], wri: [106, 120] }), kb: 90, hl: ['uarm'], arrows: ['M140,140 Q150,104 132,86'] },
   curl_up: { j: stand({ elb: [104, 94], wri: [120, 72] }), kb: 90, hl: ['uarm'] },
   tri_top: { j: stand({ elb: [104, 36], wri: [105, 6] }), kb: 132, hl: ['uarm'] },

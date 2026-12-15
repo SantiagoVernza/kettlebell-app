@@ -105,7 +105,7 @@ describe('respaldo JSON', () => {
   it('rechaza archivos que no son respaldos', () => {
     expect(() => parseBackup('no es json')).toThrow(BackupError);
     expect(() => parseBackup('{"app":"otra"}')).toThrow('no es un respaldo');
-    expect(() => parseBackup('{"app":"kettlebell","version":2}')).toThrow('no compatible');
+    expect(() => parseBackup('{"app":"kettlebell","version":3}')).toThrow('no compatible');
     expect(() => parseBackup('{"app":"kettlebell","version":1,"settings":{},"state":{},"historial":[{"x":1}]}')).toThrow('dañadas');
   });
 });

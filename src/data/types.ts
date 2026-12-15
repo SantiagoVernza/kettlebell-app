@@ -26,6 +26,10 @@ export interface Exercise {
   /** Se hace un lado y luego el otro dentro de la misma serie. */
   porLado?: 'lado' | 'brazo' | 'pierna';
   pesoCorporal?: boolean;
+  /** Ya no está en el plan: no se programa ni se sugiere, pero sigue en el historial y las gráficas. */
+  inactivo?: boolean;
+  /** Las repeticiones se cuentan entre las dos piernas (20 = 10 por pierna). */
+  alternaPiernas?: boolean;
   /** Escalones de peso total de la kettlebell (kg), en orden. */
   escalones?: number[];
   /** Escalones de tiempo (s) para ejercicios que progresan por tiempo. */
@@ -80,6 +84,8 @@ interface SessionBase {
   opcional?: boolean;
   calentamiento: boolean;
   enfriamiento: boolean;
+  /** Aviso visible en la tarjeta de la sesión. */
+  aviso?: string;
 }
 
 export interface StrengthSession extends SessionBase {
@@ -91,13 +97,15 @@ export interface StrengthSession extends SessionBase {
 export interface ConditioningSession extends SessionBase {
   tipo: 'acondicionamiento';
   minutos: number;
-  peso: number;
+  /** Ejercicio cuyo peso actual se monta para toda la sesión. */
+  pesoDe: string;
   tandas: [Tanda, Tanda];
   cierre?: {
     rondasMin: number;
     rondasMax: number;
     items: { ejercicio: string; reps?: number; segundos?: number }[];
     descanso: number;
+    aviso?: string;
   };
 }
 
@@ -131,10 +139,10 @@ export interface Plan {
   descarga: { seriesMenos: number; pesoMenosPct: number };
   /** Segundos por tanda en la Sesión C, del más lento al más rápido. */
   intervalosC: number[];
+  /** Escaladores por ronda en la Sesión C, en orden. */
+  escaladoresC: number[];
   calentamiento: GuidedItem[];
   enfriamiento: GuidedItem[];
   ejercicios: Record<string, Exercise>;
   sesiones: Record<SessionId, Session>;
-  /** Ejercicio que reemplaza la tanda 1 de la Sesión C si se reactiva el swing. */
-  swing: { ejercicio: string; reemplaza: string };
 }

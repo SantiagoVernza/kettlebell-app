@@ -100,12 +100,6 @@ export function SettingsScreen() {
           on={settings.descargaActiva}
           onChange={(v) => updateSettings({ descargaActiva: v })}
         />
-        <ToggleRow
-          titulo="Swing de kettlebell"
-          detalle="Excluido del plan. Si lo activas, reemplaza al peso muerto en la tanda 1 de la Sesión C"
-          on={settings.swing}
-          onChange={(v) => updateSettings({ swing: v })}
-        />
       </div>
       <h2 class="section">Días de entrenamiento</h2>
       <WeekEditor />

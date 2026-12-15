@@ -100,6 +100,7 @@ export function poseSvg(p: Pose, title?: string): string {
   if (j.head) s.push(`<circle cx="${j.head[0]}" cy="${j.head[1]}" r="12.5" fill="${BODY}"/>`);
   // Pierna cercana
   seg('hip', 'knee', 'thigh', 'thigh');
+  if (hl.has('hipflex') && j.hip && j.knee) s.push(cap(j.hip, lerp(j.hip, j.knee, 0.5), 12, 10, MUS));
   seg('knee', 'ank', 'shin', 'shin');
   seg('ank', 'toe', 'foot', 'foot');
   // Brazo cercano

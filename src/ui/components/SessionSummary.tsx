@@ -39,6 +39,12 @@ export function SessionSummary({ rec, onDelete }: { rec: SessionRecord; onDelete
           </b>
         </p>
       )}
+      {iv?.tandas?.map((t, i) => (
+        <p class="sum-line" key={t}>
+          <span>Tanda {i + 1}</span>
+          <b>{t}</b>
+        </p>
+      ))}
       {agrupar(rec.series ?? []).map(([k, logs]) => {
         const ex = PLAN.ejercicios[logs[0].ejercicio];
         const vals = logs.map((l) => (l.segundos != null ? `${l.segundos} s` : `${l.reps ?? '–'}`)).join(' · ');

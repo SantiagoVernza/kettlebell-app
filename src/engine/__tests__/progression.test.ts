@@ -166,13 +166,20 @@ describe('progresión por tiempo', () => {
 });
 
 describe('señales de seguridad', () => {
-  it('dolor lumbar en el peso muerto: aviso y sugerencia de bajar un escalón', () => {
-    const st = { ...defaultState(), pesos: { pesoMuerto: 20 } };
-    const logs = sets('pesoMuerto', [{ reps: 10, rir: 2, dolorLumbar: true }, { reps: 10, rir: 2 }, { reps: 10, rir: 2 }], { reps: 10 }, 20);
-    const res = evaluar([rec('A', logs)], st);
+  it('dolor lumbar en el peso muerto rumano: aviso y sugerencia de bajar un escalón', () => {
+    const st = { ...defaultState(), pesos: { rumano: 20 } };
+    const logs = sets('rumano', [{ reps: 10, rir: 2, dolorLumbar: true }, { reps: 10, rir: 2 }, { reps: 10, rir: 2 }], { reps: 10 }, 20);
+    const res = evaluar([rec('B', logs)], st);
     expect(res.avisos).toContain('lumbar');
     expect(res.nuevas[0]).toMatchObject({ tipo: 'bajar', desde: 20, hasta: 18 });
     expect(res.nuevas[0].detalle).toContain('cadera atrás');
+  });
+  it('un ejercicio inactivo conserva el aviso pero no genera sugerencias', () => {
+    const st = { ...defaultState(), pesos: { pesoMuerto: 20 } };
+    const logs = sets('pesoMuerto', [{ reps: 10, rir: 2, dolorLumbar: true }], { reps: 10 }, 20);
+    const res = evaluar([rec('A', logs)], st);
+    expect(res.avisos).toContain('lumbar');
+    expect(res.nuevas).toHaveLength(0);
   });
   it('en el peso inicial no hay escalón más bajo: solo el aviso', () => {
     const logs = sets('pesoMuerto', [{ reps: 10, rir: 2, dolorLumbar: true }], { reps: 10 }, 16);
@@ -205,6 +212,34 @@ describe('intervalos de la Sesión C', () => {
     const res = evaluar(h, st);
     expect(res.nuevas[0]).toMatchObject({ tipo: 'flexiones', desde: 0, hasta: 1 });
     expect(aceptarSugerencia(PLAN, res.state, res.nuevas[0].id).flexionesExtraC).toBe(1);
+  });
+  it('después de una flexión extra, el siguiente aumento es de escaladores', () => {
+    const st = { ...defaultState(), intervaloC: 2, flexionesExtraC: 1 };
+    const h = [rec('C', [], iv(60, 20, [], true)), rec('C', [], iv(60, 20, [], true))];
+    const res = evaluar(h, st);
+    expect(res.nuevas).toHaveLength(1);
+    expect(res.nuevas[0]).toMatchObject({ tipo: 'escaladores', desde: 20, hasta: 24 });
+    expect(aceptarSugerencia(PLAN, res.state, res.nuevas[0].id).escaladoresC).toBe(1);
+  });
+  it('thruster: 20 rondas a 60 s con RIR 3 o más dos veces seguidas sugiere 16 kg', () => {
+    const st = { ...defaultState(), intervaloC: 2 };
+    const con = (rir: number, peso = 14, fallidas: number[] = []) => ({
+      intervalo: { segundos: 60, rondas: 20, fallidas, peso, flexionesExtra: 0, aireDeSobra: false, rirThruster: rir },
+    });
+    const res = evaluar([rec('C', [], con(3)), rec('C', [], con(4))], st);
+    expect(res.nuevas).toHaveLength(1);
+    expect(res.nuevas[0]).toMatchObject({ ejercicio: 'thruster', tipo: 'peso', desde: 14, hasta: 16 });
+    expect(aceptarSugerencia(PLAN, res.state, res.nuevas[0].id).pesos.thruster).toBe(16);
+    expect(evaluar([rec('C', [], con(4))], st).nuevas).toHaveLength(0);
+    expect(evaluar([rec('C', [], con(2)), rec('C', [], con(4))], st).nuevas).toHaveLength(0);
+    expect(evaluar([rec('C', [], con(4, 14, [3])), rec('C', [], con(4))], st).nuevas).toHaveLength(0);
+    expect(evaluar([rec('C', [], con(4, 12.5)), rec('C', [], con(4))], st).nuevas).toHaveLength(0);
+    expect(evaluar([rec('C', [], con(4)), rec('C', [], con(4))], st, false).nuevas).toHaveLength(0);
+  });
+  it('press en el suelo: escalones 12, 14, 16 y 20', () => {
+    const st = { ...defaultState(), pesos: { pressSuelo: 16 } };
+    const h = [0, 1].map(() => rec('A', sets('pressSuelo', tres(10, 2), { reps: 10 }, 16)));
+    expect(evaluar(h, st).nuevas[0]).toMatchObject({ desde: 16, hasta: 20 });
   });
   it('aceptar el intervalo cambia el índice', () => {
     const res = evaluar([rec('C', [], iv(90, 13)), rec('C', [], iv(90, 13))]);

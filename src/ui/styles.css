@@ -446,6 +446,16 @@ main {
 .tanda-n.n2 {
   background: var(--sB);
 }
+.tanda-ex {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
 .tanda small {
   color: var(--muted);
 }
@@ -1342,6 +1352,11 @@ h2.section {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+.fin-q .row5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 .fin-q .btn.run-secondary {
   min-height: 56px;

@@ -54,8 +54,8 @@ describe('compilador de pasos', () => {
     expect(st).toHaveLength(13);
     expect(st.every((s) => s.duracion === 90)).toBe(true);
     expect(st.slice(0, 4).map((s) => s.tanda)).toEqual([1, 2, 1, 2]);
-    expect(st[0].items).toEqual(['10 pesos muertos']);
-    expect(st[1].items).toEqual(['8 sentadillas goblet', '6 flexiones']);
+    expect(st[0].items).toEqual(['8 thrusters']);
+    expect(st[1].items).toEqual(['6 flexiones', '20 escaladores (10 por pierna)']);
   });
   it('Sesión C: el cierre opcional pregunta antes de cada ronda', () => {
     const st = compileSteps(PLAN, view('C'));
@@ -63,10 +63,11 @@ describe('compilador de pasos', () => {
     const off = compileSteps(PLAN, view('C', false, { ...defaultSettings(), cierreC: false }));
     expect(off.some((s) => s.bloque === 'cierre')).toBe(false);
   });
-  it('Sesión C ligera: 6 intervalos de 90 s con 8 pesos muertos', () => {
+  it('Sesión C ligera: 6 intervalos de 90 s con 6 thrusters, 4 flexiones y 12 escaladores', () => {
     const st = compileSteps(PLAN, view('CL')).filter((s) => s.fase === 'intervalo');
     expect(st).toHaveLength(6);
-    expect(st[0].items).toEqual(['8 pesos muertos']);
+    expect(st[0].items).toEqual(['6 thrusters']);
+    expect(st[1].items).toEqual(['4 flexiones', '12 escaladores (6 por pierna)']);
   });
   it('movilidad: sin calentamiento, estocada por lado', () => {
     const st = compileSteps(PLAN, view('M'));

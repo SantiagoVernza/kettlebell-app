@@ -16,6 +16,8 @@ export const LUMBAR = ['pesoMuerto', 'rumano'];
 export const RIR_MIN = 2;
 /** La plancha pide "con facilidad": RIR alto. */
 export const RIR_PLANCHA = 3;
+/** RIR alto en los thrusters de la Sesión C para subir de peso. */
+export const RIR_THRUSTER = 3;
 
 export interface EvalContext {
   plan: Plan;
@@ -122,7 +124,7 @@ export function evaluarSesion(rec: SessionRecord, ctx: EvalContext): EvalResult 
       avisos.add('lumbar');
       const actual = pesoActual(plan, state, ex);
       const menos = anteriorEscalon(ex.escalones, actual);
-      if (menos != null && !pendiente(id, 'bajar')) {
+      if (!ex.inactivo && menos != null && !pendiente(id, 'bajar')) {
         nuevas.push({
           id: sid('bajar', hoy),
           ejercicio: id,
@@ -139,7 +141,7 @@ export function evaluarSesion(rec: SessionRecord, ctx: EvalContext): EvalResult 
       // Con dolor no se sugiere subir; si había serie de evaluación, se repite otro día.
       continue;
     }
-    if (rec.descarga) continue;
+    if (rec.descarga || ex.inactivo) continue;
 
     // --- Serie de evaluación (press): llegar a la meta habilita el salto ---
     const evalLog = logs.find((l) => l.evaluacion);
@@ -269,10 +271,45 @@ export function evaluarSesion(rec: SessionRecord, ctx: EvalContext): EvalResult 
             creada: hoy,
           });
         }
-      } else if (iv.aireDeSobra) {
-        const prev = [...anteriores].reverse().find((r) => r.sesion === 'C' && r.intervalo && r.completada);
-        const prevOk = prev?.intervalo?.segundos === iv.segundos && prev.intervalo.fallidas.length === 0 && prev.intervalo.aireDeSobra;
-        if (prevOk && !pendiente('sesionC', 'flexiones')) {
+      } else {
+        const prev = [...anteriores].reverse().find((r) => r.sesion === 'C' && r.intervalo && r.completada)?.intervalo;
+        const prevOk = prev?.segundos === iv.segundos && prev.fallidas.length === 0;
+
+        // Thrusters con RIR alto dos veces seguidas con el peso actual: siguiente escalón.
+        const th = plan.ejercicios.thruster;
+        const actual = pesoActual(plan, state, th);
+        const mas = siguienteEscalon(th.escalones, actual);
+        const facil = (x: typeof iv) => x.peso === actual && (x.rirThruster ?? 0) >= RIR_THRUSTER;
+        if (prevOk && facil(iv) && facil(prev) && mas != null && ctx.permitirPeso && !rec.descarga && !pendiente('thruster', 'peso')) {
+          nuevas.push({
+            id: sid('peso', hoy),
+            ejercicio: 'thruster',
+            tipo: 'peso',
+            mensaje: `Sesión C: pasa los thrusters de ${kg(actual)} a ${kg(mas)} kg`,
+            detalle: `Completaste las ${iv.rondas} rondas a ${iv.segundos} s con RIR ${RIR_THRUSTER} o más dos veces seguidas. ${montaje(plan, mas)}`,
+            desde: actual,
+            hasta: mas,
+            creada: hoy,
+          });
+        }
+
+        // Con aire de sobra dos veces seguidas: una flexión más, alternando con los escaladores.
+        const conAire = prevOk && iv.aireDeSobra && prev.aireDeSobra;
+        const libre = !pendiente('sesionC', 'flexiones') && !pendiente('sesionC', 'escaladores');
+        const masEscaladores = plan.escaladoresC[state.escaladoresC + 1];
+        if (conAire && libre && state.flexionesExtraC > state.escaladoresC && masEscaladores != null) {
+          const desde = plan.escaladoresC[state.escaladoresC];
+          nuevas.push({
+            id: sid('esc', hoy),
+            ejercicio: 'sesionC',
+            tipo: 'escaladores',
+            mensaje: `Sesión C: pasa de ${desde} a ${masEscaladores} escaladores por ronda`,
+            detalle: `Completaste las ${iv.rondas} rondas con aire de sobra dos veces seguidas.`,
+            desde,
+            hasta: masEscaladores,
+            creada: hoy,
+          });
+        } else if (conAire && libre) {
           const hasta = state.flexionesExtraC + 1;
           nuevas.push({
             id: sid('flex', hoy),
@@ -324,6 +361,11 @@ export function aceptarSugerencia(plan: Plan, state: AppState, id: string): AppS
     case 'flexiones':
       next.flexionesExtraC = s.hasta;
       break;
+    case 'escaladores': {
+      const i = plan.escaladoresC.indexOf(s.hasta);
+      if (i >= 0) next.escaladoresC = i;
+      break;
+    }
   }
   return next;
 }

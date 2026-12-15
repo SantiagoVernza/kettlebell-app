@@ -44,6 +44,7 @@ export const PLAN: Plan = {
   descarga: { seriesMenos: 1, pesoMenosPct: 10 },
 
   intervalosC: [90, 75, 60],
+  escaladoresC: [20, 24, 30],
 
   calentamiento: [
     { nombre: 'Círculos de cadera', segundos: 60, indicacion: 'Manos en la cintura, círculos amplios en ambos sentidos' },
@@ -81,6 +82,7 @@ export const PLAN: Plan = {
       id: 'pesoMuerto',
       nombre: 'Peso muerto con kettlebell',
       plural: 'pesos muertos',
+      inactivo: true,
       unidad: 'reps',
       progresion: 'fija',
       escalones: [16, 18, 20, 22, 24],
@@ -92,6 +94,59 @@ export const PLAN: Plan = {
           'Baja llevando primero la cadera atrás.',
         ],
         error: 'Redondear la espalda o echarse hacia atrás arriba.',
+      },
+    },
+    pressSuelo: {
+      id: 'pressSuelo',
+      nombre: 'Press de pecho en el suelo',
+      unidad: 'reps',
+      porLado: 'brazo',
+      progresion: 'fija',
+      escalones: [12, 14, 16, 20],
+      figuras: ['floor_bottom', 'floor_top'],
+      tecnica: {
+        pasos: [
+          'Acostado boca arriba, rodillas dobladas y pies apoyados.',
+          'Kettlebell en una mano a la altura del pecho, con el codo apoyado en el suelo a unos 45° del cuerpo.',
+          'Empuja hasta extender el brazo y baja despacio hasta que el codo toque el suelo.',
+        ],
+        error: 'Rebotar el codo contra el suelo o dejar que la muñeca se doble hacia atrás.',
+      },
+    },
+    thruster: {
+      id: 'thruster',
+      nombre: 'Thruster con kettlebell',
+      plural: 'thrusters',
+      unidad: 'reps',
+      progresion: 'fija',
+      escalones: [14, 16, 20],
+      figuras: ['thruster_bottom', 'thruster_top'],
+      tecnica: {
+        pasos: [
+          'Kettlebell agarrada por los lados del asa, frente al pecho.',
+          'Baja en sentadilla goblet.',
+          'Al subir, aprovecha el impulso de las piernas para empujar la kettlebell por encima de la cabeza hasta extender los brazos.',
+          'Bájala al pecho y repite.',
+        ],
+        error: 'Arquear la espalda al empujar arriba: mantén glúteos y abdomen apretados.',
+      },
+    },
+    escaladores: {
+      id: 'escaladores',
+      nombre: 'Escaladores',
+      plural: 'escaladores',
+      unidad: 'reps',
+      pesoCorporal: true,
+      alternaPiernas: true,
+      progresion: 'reps',
+      figuras: ['climber_near', 'climber_far'],
+      tecnica: {
+        pasos: [
+          'Posición de flexión alta, con las manos bajo los hombros.',
+          'Lleva una rodilla hacia el pecho y alterna rápido.',
+          'La cadera queda a la altura de los hombros.',
+        ],
+        error: 'Subir la cadera o apoyar todo el peso en los pies.',
       },
     },
     flexiones: {
@@ -268,6 +323,7 @@ export const PLAN: Plan = {
       id: 'swing',
       nombre: 'Swing de kettlebell',
       plural: 'swings',
+      inactivo: true,
       unidad: 'reps',
       progresion: 'fija',
       escalones: [14, 16],
@@ -291,10 +347,10 @@ export const PLAN: Plan = {
       subtitulo: 'Fuerza',
       calentamiento: true,
       enfriamiento: true,
-      nota: 'Primero 16 kg (sentadilla y peso muerto), luego 12 kg para el resto.',
+      nota: 'Primero 16 kg para la sentadilla goblet y después 12 kg para todo lo demás.',
       bloques: [
         { tipo: 'normal', item: { ejercicio: 'goblet', series: 3, reps: 10, descanso: [60, 90] } },
-        { tipo: 'normal', item: { ejercicio: 'pesoMuerto', series: 3, reps: 10, descanso: [60, 90] } },
+        { tipo: 'normal', item: { ejercicio: 'pressSuelo', series: 3, reps: 10, descanso: [60, 90] } },
         { tipo: 'normal', item: { ejercicio: 'flexiones', series: 3, reps: 8, repsMax: 12, descanso: [60, 90] } },
         { tipo: 'normal', item: { ejercicio: 'remo', series: 3, reps: 10, descanso: [60, 90] } },
         { tipo: 'normal', item: { ejercicio: 'plancha', series: 3, segundos: 30, descanso: [45, 60] } },
@@ -316,6 +372,7 @@ export const PLAN: Plan = {
       calentamiento: true,
       enfriamiento: true,
       nota: 'Toda la sesión con 12 kg.',
+      aviso: 'Hoy es el único día de bisagra. Si los isquiotibiales siguen adoloridos de días anteriores, salta el peso muerto rumano y el puente de glúteo.',
       bloques: [
         { tipo: 'normal', item: { ejercicio: 'rumano', series: 3, reps: 10, descanso: [60, 90] } },
         { tipo: 'normal', item: { ejercicio: 'press', series: 3, reps: 8, descanso: [60, 90] } },
@@ -341,16 +398,17 @@ export const PLAN: Plan = {
       calentamiento: true,
       enfriamiento: true,
       minutos: 20,
-      peso: 14,
+      pesoDe: 'thruster',
       tandas: [
-        { nombre: 'Tanda 1', items: [{ ejercicio: 'pesoMuerto', reps: 10 }] },
-        { nombre: 'Tanda 2', items: [{ ejercicio: 'goblet', reps: 8 }, { ejercicio: 'flexiones', reps: 6 }] },
+        { nombre: 'Tanda 1', items: [{ ejercicio: 'thruster', reps: 8 }] },
+        { nombre: 'Tanda 2', items: [{ ejercicio: 'flexiones', reps: 6 }, { ejercicio: 'escaladores', reps: 20 }] },
       ],
       cierre: {
         rondasMin: 1,
         rondasMax: 3,
         items: [{ ejercicio: 'plancha', segundos: 30 }, { ejercicio: 'puente', reps: 12 }],
         descanso: 45,
+        aviso: 'Si los isquiotibiales están cargados, haz solo la plancha.',
       },
     },
     CL: {
@@ -362,10 +420,10 @@ export const PLAN: Plan = {
       calentamiento: true,
       enfriamiento: true,
       minutos: 10,
-      peso: 14,
+      pesoDe: 'thruster',
       tandas: [
-        { nombre: 'Tanda 1', items: [{ ejercicio: 'pesoMuerto', reps: 8 }] },
-        { nombre: 'Tanda 2', items: [{ ejercicio: 'goblet', reps: 6 }, { ejercicio: 'flexiones', reps: 4 }] },
+        { nombre: 'Tanda 1', items: [{ ejercicio: 'thruster', reps: 6 }] },
+        { nombre: 'Tanda 2', items: [{ ejercicio: 'flexiones', reps: 4 }, { ejercicio: 'escaladores', reps: 12 }] },
       ],
     },
     M: {
@@ -385,7 +443,4 @@ export const PLAN: Plan = {
       ],
     },
   },
-
-  // Desactivado por defecto (Configuración). Si se activa, reemplaza al peso muerto en la tanda 1 de la Sesión C.
-  swing: { ejercicio: 'swing', reemplaza: 'pesoMuerto' },
 };

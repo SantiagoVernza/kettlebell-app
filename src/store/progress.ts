@@ -34,6 +34,7 @@ export function recordFromRun(run: Run): SessionRecord {
           fallidas: run.rondasFallidas,
           peso: intervalos[0].peso ?? 0,
           flexionesExtra: state.flexionesExtraC,
+          tandas: intervalos.slice(0, 2).map((s) => (s.items ?? []).join(' + ')),
         }
       : undefined,
     avisos: avisosDe(series),

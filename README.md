@@ -49,6 +49,12 @@ npm run preview  # sirve dist/ en http://localhost:4173
 
 Cada push a `main` corre las pruebas, compila y publica en GitHub Pages (`.github/workflows/deploy.yml`).
 
+### Datos guardados y migraciones
+
+Los datos de versiones anteriores se migran al abrir la app (`src/store/migrate.ts`). Antes se guarda una copia completa en `kb.backup_pre_v2` (IndexedDB). No cambies los nombres de las claves `kb.*`, la dirección de la app ni `inicio` en el plan. Un ejercicio que sale del plan se marca `inactivo: true`; no se borra, porque el historial lo usa.
+
+Para probar la migración con un respaldo real (no lo agregues al repositorio): `KB_RESPALDO=/ruta/respaldo.json npm test`.
+
 ### Estructura
 
 - `src/data/` — el plan y sus tipos.

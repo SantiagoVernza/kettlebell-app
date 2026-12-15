@@ -39,7 +39,10 @@ export function registerSW() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloading) return;
     reloading = true;
-    location.reload();
+    // Si la actualización se aceptó en otra pestaña, esta espera a salir de la sesión.
+    const enSesion = () => location.hash.startsWith('#/sesion');
+    if (!enSesion()) return location.reload();
+    window.addEventListener('hashchange', () => !enSesion() && location.reload());
   });
 }
 

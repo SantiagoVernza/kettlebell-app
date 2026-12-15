@@ -79,22 +79,31 @@ function conditioning(
   settings: Settings,
   descarga: boolean,
 ): ConditioningView {
-  // La Sesión C y la C ligera comparten el peso.
-  const base = state.pesos.sesionC ?? s.peso;
+  // La Sesión C y la C ligera comparten el peso del thruster. `pesos.sesionC` era el
+  // peso del plan anterior (peso muerto): se conserva guardado, pero no se usa.
+  const base = pesoActual(plan, state, s.pesoDe) ?? plan.equipo.base;
   const peso = descarga ? redondearMedio(base * (1 - plan.descarga.pesoMenosPct / 100)) : base;
   const idx = Math.min(Math.max(state.intervaloC, 0), plan.intervalosC.length - 1);
   const intervalo = plan.intervalosC[idx];
   const rondas = Math.floor((s.minutos * 60) / intervalo);
-  const tandas = s.tandas.map((t, ti) => ({
+  const tandas = s.tandas.map((t) => ({
     nombre: t.nombre,
     items: t.items.map((it) => {
-      let ejercicio = it.ejercicio;
-      if (ti === 0 && settings.swing && it.ejercicio === plan.swing.reemplaza) ejercicio = plan.swing.ejercicio;
-      const extra = it.ejercicio === 'flexiones' ? state.flexionesExtraC : 0;
-      return { ejercicio, nombre: plan.ejercicios[ejercicio].nombre, reps: it.reps + extra };
+      let reps = it.reps;
+      if (it.ejercicio === 'flexiones') reps += state.flexionesExtraC;
+      // La C ligera se queda siempre con sus escaladores.
+      if (it.ejercicio === 'escaladores' && s.id === 'C') reps = plan.escaladoresC[state.escaladoresC] ?? it.reps;
+      return { ejercicio: it.ejercicio, nombre: plan.ejercicios[it.ejercicio].nombre, reps };
     }),
   }));
   return { peso, intervalo, rondas, tandas, cierre: !!s.cierre && settings.cierreC };
+}
+
+/** "8 thrusters", "20 escaladores (10 por pierna)" */
+export function textoTanda(plan: Plan, it: { ejercicio: string; reps: number }): string {
+  const ex = plan.ejercicios[it.ejercicio];
+  const texto = `${it.reps} ${ex.plural ?? ex.nombre.toLowerCase()}`;
+  return ex.alternaPiernas ? `${texto} (${it.reps / 2} por pierna)` : texto;
 }
 
 function trabajoSerie(e: PrescribedExercise): number {

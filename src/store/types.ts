@@ -5,6 +5,7 @@ export interface Settings {
   semana: Record<number, DayPlan>;
   cierreC: boolean;
   descargaActiva: boolean;
+  /** Ya no se usa; se conserva para no perder la configuración guardada. */
   swing: boolean;
   sonido: boolean;
   volumen: number; // 0..1
@@ -14,7 +15,7 @@ export interface Settings {
   audioPrueba: 'ok' | 'fallo' | null;
 }
 
-export type SuggestionKind = 'peso' | 'bajar' | 'tiempo' | 'evaluacion' | 'intervalo' | 'flexiones';
+export type SuggestionKind = 'peso' | 'bajar' | 'tiempo' | 'evaluacion' | 'intervalo' | 'flexiones' | 'escaladores';
 
 export interface Suggestion {
   id: string;
@@ -60,6 +61,10 @@ export interface IntervalLog {
   peso: number;
   flexionesExtra: number;
   aireDeSobra?: boolean;
+  /** Repeticiones en reserva en los thrusters (se pregunta a 60 s). */
+  rirThruster?: number;
+  /** Lo que se hizo en cada tanda. Falta en las sesiones del plan anterior. */
+  tandas?: string[];
 }
 
 export type Aviso = 'articular' | 'lumbar';
@@ -81,7 +86,8 @@ export interface SessionRecord {
 }
 
 export interface AppState {
-  version: 1;
+  /** 1: plan original. 2: bisagra solo en la Sesión B. Ver store/migrate.ts. */
+  version: 2;
   /** Peso actual por ejercicio (kg). Si falta, se usa el primer escalón. */
   pesos: Record<string, number>;
   /** Tiempo actual por ejercicio (s) para los que progresan por tiempo. */
@@ -90,6 +96,8 @@ export interface AppState {
   intervaloC: number;
   /** Flexiones extra por ronda en la Sesión C. */
   flexionesExtraC: number;
+  /** Índice en PLAN.escaladoresC. */
+  escaladoresC: number;
   /** Ejercicios cuya próxima sesión lleva serie de evaluación. */
   evaluacion: Record<string, boolean>;
   /** Logros que ya se celebraron. */
